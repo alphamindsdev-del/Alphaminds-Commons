@@ -14,6 +14,7 @@
     "seed": "wrangler d1 execute alphaminds-commons --local --file=scripts/seed.sql",
     "db:reset": "npm run migrate:local && npm run seed",
     "type-check": "tsc --noEmit && tsc --noEmit -p workers/tsconfig.json",
+    "check:admin-queries": "bun scripts/check-admin-members-queries.mjs",
     "deploy:worker": "wrangler deploy",
     "deploy:web": "wrangler pages deploy .output/public --project-name alphaminds-commons",
     "tail": "wrangler tail",

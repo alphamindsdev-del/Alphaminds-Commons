@@ -43,6 +43,9 @@ export function AdminMembers() {
   const { data, isLoading } = useAdminList<Member>("members", "/v1/admin/members?limit=100");
   const [search, setSearch] = useState("");
   const [roleFilter, setRoleFilter] = useState("");
+  // Optimistic community-role choices, keyed by member id. Cleared whenever the
+  // PATCH settles, so a rejected change snaps back to the stored value.
+  const [roleDrafts, setRoleDrafts] = useState<Record<string, string>>({});
 
   const filtered = useMemo(() => {
     const q = search.trim().toLowerCase();
@@ -53,14 +56,24 @@ export function AdminMembers() {
     });
   }, [data, search, roleFilter]);
 
+  const clearRoleDraft = (id: string) =>
+    setRoleDrafts((prev) => {
+      if (!(id in prev)) return prev;
+      const next = { ...prev };
+      delete next[id];
+      return next;
+    });
+
   const update = useMutation({
     mutationFn: ({ id, body }: { id: string; body: Record<string, unknown> }) =>
       adminSend(`/v1/admin/members/${id}`, "PATCH", body),
-    onSuccess: () => {
+    onSuccess: (_result, vars) => {
+      if ("community_role" in vars.body) clearRoleDraft(vars.id);
       toast.success("Member updated");
       qc.invalidateQueries({ queryKey: ["admin", "members"] });
     },
     onError: (err: any, vars) => {
+      if ("community_role" in vars.body) clearRoleDraft(vars.id);
       toast.error(err.message ?? "Update failed");
       qc.invalidateQueries({ queryKey: ["admin", "members"] });
     },
@@ -131,13 +144,15 @@ export function AdminMembers() {
                 </td>
                 <td className="px-4 py-3">
                   <TSelect
-                    value={m.community_role ?? ""}
-                    onChange={(e) =>
+                    value={roleDrafts[m.id] ?? m.community_role ?? ""}
+                    onChange={(e) => {
+                      const value = e.target.value;
+                      setRoleDrafts((prev) => ({ ...prev, [m.id]: value }));
                       update.mutate({
                         id: m.id,
-                        body: { community_role: e.target.value || null },
-                      })
-                    }
+                        body: { community_role: value || null },
+                      });
+                    }}
                     aria-label={`Community role for ${m.display_name || m.username}`}
                     className="w-auto min-w-[150px] py-1.5 text-xs"
                   >
