@@ -1,5 +1,6 @@
 import { z } from "zod";
 import { HOUSES, TIERS } from "../../../shared/constants.js";
+import { FEATURE_ROLE_OPTIONS } from "../../../shared/features.js";
 
 export const GENDER_OPTIONS = ["male", "female", "non_binary", "prefer_not_to_say"] as const;
 export const POST_TYPE_OPTIONS = [
@@ -324,3 +325,89 @@ export const HealthAssessmentQuestionSetSchema = z.object({
   is_active: z.boolean().optional(),
 });
 export type HealthAssessmentQuestionSetInput = z.infer<typeof HealthAssessmentQuestionSetSchema>;
+
+// ── Feeds ────────────────────────────────────────────────────────
+
+export const FEED_CATEGORIES = [
+  "discussion",
+  "question",
+  "idea",
+  "event",
+  "announcement",
+  "opportunity",
+] as const;
+
+export const FEED_CONTENT_KINDS = ["standard", "official", "event"] as const;
+
+export const FEED_EVENT_TYPES = [
+  "alpha_circle",
+  "beatlift",
+  "humanity_day",
+  "book_club",
+  "workshop",
+  "swimming",
+  "games",
+  "summit",
+  "festival",
+  "other",
+] as const;
+export const FEED_EVENT_FORMATS = ["physical", "online", "hybrid"] as const;
+
+export const FeedEventDetailsSchema = z.object({
+  title: z.string().min(1).max(200),
+  description: z.string().max(5000).optional().nullable(),
+  event_type: z.enum(FEED_EVENT_TYPES).default("other"),
+  format: z.enum(FEED_EVENT_FORMATS).default("physical"),
+  starts_at: z.string().min(1),
+  ends_at: z.string().min(1),
+  location_name: z.string().max(200).optional().nullable(),
+  location_address: z.string().max(300).optional().nullable(),
+  online_url: z.string().max(500).optional().nullable(),
+  registration_url: z.string().max(500).optional().nullable(),
+  timezone: z.string().max(100).optional().default("UTC"),
+  rsvp_limit: z.number().int().positive().nullable().optional(),
+  cover_r2_key: z.string().max(500).optional().nullable(),
+});
+export type FeedEventDetailsInput = z.infer<typeof FeedEventDetailsSchema>;
+
+export const CreateFeedPostSchema = z.object({
+  title: z.string().max(200).optional().nullable(),
+  content: z.string().min(1).max(10000),
+  category: z.enum(FEED_CATEGORIES).default("discussion"),
+  media_r2_keys: z.array(z.string().max(500)).max(4).optional().default([]),
+  link_url: z.string().max(1000).optional().nullable(),
+  content_kind: z.enum(FEED_CONTENT_KINDS).optional().default("standard"),
+  is_official: z.boolean().optional().default(false),
+  event: FeedEventDetailsSchema.optional().nullable(),
+});
+export type CreateFeedPostInput = z.infer<typeof CreateFeedPostSchema>;
+
+export const UpdateFeedPostSchema = z.object({
+  title: z.string().max(200).optional().nullable(),
+  content: z.string().min(1).max(10000).optional(),
+  category: z.enum(FEED_CATEGORIES).optional(),
+  media_r2_keys: z.array(z.string().max(500)).max(4).optional(),
+  link_url: z.string().max(1000).optional().nullable(),
+  is_official: z.boolean().optional(),
+  content_kind: z.enum(FEED_CONTENT_KINDS).optional(),
+});
+export type UpdateFeedPostInput = z.infer<typeof UpdateFeedPostSchema>;
+
+export const PinFeedPostSchema = z.object({
+  pinned: z.boolean(),
+});
+export type PinFeedPostInput = z.infer<typeof PinFeedPostSchema>;
+
+export const CreateFeedCommentSchema = z.object({
+  content: z.string().min(1).max(3000),
+  parent_id: z.string().optional().nullable(),
+});
+export type CreateFeedCommentInput = z.infer<typeof CreateFeedCommentSchema>;
+
+export const UpdateFeatureSchema = z.object({
+  member_access: z.boolean().optional(),
+  nav_visible: z.boolean().optional(),
+  allowed_roles: z.array(z.enum(FEATURE_ROLE_OPTIONS)).optional(),
+  allowed_member_ids: z.array(z.string().min(1).max(100)).max(500).optional(),
+});
+export type UpdateFeatureInput = z.infer<typeof UpdateFeatureSchema>;

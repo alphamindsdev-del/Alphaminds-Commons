@@ -13,7 +13,7 @@ roomsRouter.get('/:roomId', authMiddleware, async (c) => {
   const { roomId } = c.req.param();
 
   const room = await c.env.DB.prepare(
-    'SELECT * FROM rooms WHERE id = ? AND deleted_at IS NULL'
+    "SELECT * FROM rooms WHERE id = ? AND id != 'global-feed' AND deleted_at IS NULL"
   ).bind(roomId).first();
 
   if (!room) {
@@ -33,7 +33,7 @@ roomsRouter.post('/:roomId/join', authMiddleware, async (c) => {
   const now = new Date().toISOString();
 
   const room = await c.env.DB.prepare(
-    'SELECT * FROM rooms WHERE id = ? AND deleted_at IS NULL'
+    "SELECT * FROM rooms WHERE id = ? AND id != 'global-feed' AND deleted_at IS NULL"
   ).bind(roomId).first();
 
   if (!room) {
@@ -106,7 +106,7 @@ chapterRoomsRouter.get('/:chapterId/rooms', authMiddleware, async (c) => {
   const chapterCondition = chapterId === 'global'
     ? '(r.chapter_id = ? OR r.chapter_id IS NULL)'
     : 'r.chapter_id = ?';
-  const conditions = [chapterCondition, 'r.deleted_at IS NULL'];
+  const conditions = [chapterCondition, 'r.deleted_at IS NULL', "r.id != 'global-feed'"];
   const whereParams: any[] = [chapterId];
   if (house) { conditions.push('r.house = ?'); whereParams.push(house); }
   if (cursor) { conditions.push('r.id > ?'); whereParams.push(cursor); }

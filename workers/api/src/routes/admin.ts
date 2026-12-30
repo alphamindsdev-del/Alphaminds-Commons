@@ -29,10 +29,22 @@ import {
   UpdateClinicRequestInput,
   HealthAssessmentQuestionSetSchema,
   HealthAssessmentQuestionSetInput,
+  UpdateFeatureSchema,
+  UpdateFeatureInput,
 } from "../lib/validation.js";
 import { authMiddleware, getSession } from "../middleware/auth.js";
 import { deleteDailyContentCache } from "../lib/kv.js";
 import { requireRole } from "../middleware/requireRole.js";
+import {
+  buildResolvedFeature,
+  type ResolvedSetting,
+} from "../../../shared/features.js";
+import {
+  hasFeatureSettingsTable,
+  isKnownFeatureKey,
+  loadFeatureSetting,
+  loadFeatureSettings,
+} from "../lib/features.js";
 import {
   buildJourney,
   buildLevelSummaries,
@@ -747,10 +759,11 @@ adminRouter.get("/rooms", async (c) => {
   let bindParams: any[];
   if (cursor) {
     queryStr =
-      "SELECT * FROM rooms WHERE deleted_at IS NULL AND id > ? ORDER BY created_at DESC LIMIT ?";
+      "SELECT * FROM rooms WHERE deleted_at IS NULL AND id != 'global-feed' AND id > ? ORDER BY created_at DESC LIMIT ?";
     bindParams = [cursor, actualLimit];
   } else {
-    queryStr = "SELECT * FROM rooms WHERE deleted_at IS NULL ORDER BY created_at DESC LIMIT ?";
+    queryStr =
+      "SELECT * FROM rooms WHERE deleted_at IS NULL AND id != 'global-feed' ORDER BY created_at DESC LIMIT ?";
     bindParams = [actualLimit];
   }
 
@@ -2863,4 +2876,111 @@ adminRouter.delete("/health-assessment/:id", async (c) => {
     )
     .run();
   return c.json({ success: true });
+});
+
+// ── Feature management ───────────────────────────────────────────
+
+adminRouter.get("/features", async (c) => {
+  const session = getSession(c as any);
+  const settings = await loadFeatureSettings(c.env.DB);
+  const data = settings
+    .map((setting) => buildResolvedFeature(setting, "admin", session.member_id))
+    .sort((a, b) => a.order - b.order);
+  return c.json({ data, role_options: ["member", "moderator", "house_lead"] });
+});
+
+adminRouter.patch("/features/:key", async (c) => {
+  const session = getSession(c as any);
+  const key = c.req.param("key");
+  if (!isKnownFeatureKey(key)) {
+    return c.json({ error: "Unknown feature", code: ERROR_CODES.NOT_FOUND }, 404);
+  }
+  const body = await c.req.json().catch(() => ({}));
+  const parsed = UpdateFeatureSchema.safeParse(body);
+  if (!parsed.success) {
+    return c.json(
+      {
+        error: "Validation failed",
+        code: ERROR_CODES.VALIDATION_ERROR,
+        details: parsed.error.flatten(),
+      },
+      400,
+    );
+  }
+  const input = parsed.data as UpdateFeatureInput;
+  if (
+    input.member_access === undefined &&
+    input.nav_visible === undefined &&
+    input.allowed_roles === undefined &&
+    input.allowed_member_ids === undefined
+  ) {
+    return c.json({ error: "No fields to update", code: ERROR_CODES.VALIDATION_ERROR }, 400);
+  }
+
+  const tableReady = await hasFeatureSettingsTable(c.env.DB);
+  if (!tableReady) {
+    return c.json(
+      {
+        error: "Feature management requires database migration 0018 to be applied.",
+        code: ERROR_CODES.VALIDATION_ERROR,
+      },
+      409,
+    );
+  }
+
+  const before = await loadFeatureSetting(c.env.DB, key);
+  const next: ResolvedSetting = {
+    key: before.key,
+    member_access: input.member_access ?? before.member_access,
+    nav_visible: input.nav_visible ?? before.nav_visible,
+    allowed_roles: input.allowed_roles
+      ? Array.from(new Set(input.allowed_roles))
+      : before.allowed_roles,
+    allowed_member_ids: input.allowed_member_ids
+      ? Array.from(new Set(input.allowed_member_ids.map((id) => id.trim()).filter(Boolean)))
+      : before.allowed_member_ids,
+    updated_by: session.member_id,
+    updated_at: new Date().toISOString(),
+  };
+
+  await c.env.DB.prepare(
+    `INSERT INTO feature_settings
+      (feature_key, member_access, nav_visible, allowed_roles, allowed_member_ids, updated_by, updated_at)
+     VALUES (?, ?, ?, ?, ?, ?, ?)
+     ON CONFLICT(feature_key) DO UPDATE SET
+       member_access = excluded.member_access,
+       nav_visible = excluded.nav_visible,
+       allowed_roles = excluded.allowed_roles,
+       allowed_member_ids = excluded.allowed_member_ids,
+       updated_by = excluded.updated_by,
+       updated_at = excluded.updated_at`,
+  )
+    .bind(
+      next.key,
+      next.member_access ? 1 : 0,
+      next.nav_visible ? 1 : 0,
+      JSON.stringify(next.allowed_roles),
+      JSON.stringify(next.allowed_member_ids),
+      session.member_id,
+      next.updated_at,
+    )
+    .run();
+
+  const after = buildResolvedFeature(next, "admin", session.member_id);
+  await c.env.DB.prepare(
+    "INSERT INTO admin_audit_log (id, admin_id, action, target_type, target_id, before_json, after_json, created_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?)",
+  )
+    .bind(
+      crypto.randomUUID(),
+      session.member_id,
+      "update_feature",
+      "feature",
+      key,
+      JSON.stringify(before),
+      JSON.stringify(next),
+      next.updated_at,
+    )
+    .run();
+
+  return c.json({ success: true, feature: after });
 });

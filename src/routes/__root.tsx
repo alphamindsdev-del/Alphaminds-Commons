@@ -14,6 +14,7 @@ import { AnimatePresence, motion } from "framer-motion";
 import appCss from "../styles.css?url";
 import { reportLovableError } from "../lib/lovable-error-reporting";
 import { PageShell } from "@/components/layout/PageShell";
+import { FeatureGate } from "@/components/layout/FeatureGate";
 import { Toast } from "@/components/common/Toast";
 import { SignupBanner } from "@/components/common/SignupBanner";
 import { SplashScreen } from "@/components/common/SplashScreen";
@@ -147,17 +148,20 @@ function RootComponent() {
   }, []);
 
   const showSplash = isLoading || !splashMinElapsed;
+  const routed = (
+    <FeatureGate>
+      <Outlet />
+    </FeatureGate>
+  );
 
   return (
     <QueryClientProvider client={queryClient}>
       <AnimatePresence>{showSplash && <SplashScreen />}</AnimatePresence>
       {!isLoading &&
         (isAuthRoute || isLanding ? (
-          <Outlet />
+          routed
         ) : (
-          <PageShell>
-            <Outlet />
-          </PageShell>
+          <PageShell>{routed}</PageShell>
         ))}
       {!isAuthRoute && !isLanding && !isAuthenticated && !isLoading && <SignupBanner />}
       <Toast />

@@ -12,6 +12,9 @@ export const roomPostsRouter = new Hono<{ Bindings: Env }>();
 
 roomPostsRouter.get('/:roomId/posts', authMiddleware, async (c) => {
   const { roomId } = c.req.param();
+  if (roomId === 'global-feed') {
+    return c.json({ error: 'Room not found', code: ERROR_CODES.NOT_FOUND }, 404);
+  }
   const cursor = c.req.query('cursor');
   const limit = Math.min(parseInt(c.req.query('limit') || '20', 10), 100);
   const actualLimit = limit + 1;
@@ -53,6 +56,9 @@ roomPostsRouter.get('/:roomId/posts', authMiddleware, async (c) => {
 roomPostsRouter.post('/:roomId/posts', authMiddleware, async (c) => {
   const session = getSession(c as any);
   const { roomId } = c.req.param();
+  if (roomId === 'global-feed') {
+    return c.json({ error: 'Room not found', code: ERROR_CODES.NOT_FOUND }, 404);
+  }
   const body = await c.req.json();
   const parsed = CreatePostSchema.safeParse(body);
   if (!parsed.success) {

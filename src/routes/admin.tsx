@@ -16,6 +16,7 @@ import { AdminMembers } from "@/components/admin/AdminMembers";
 import { AdminClinic } from "@/components/admin/AdminClinic";
 import { AdminHealthAssessment } from "@/components/admin/AdminHealthAssessment";
 import { AdminRealFi } from "@/components/admin/AdminRealFi";
+import { AdminFeatures } from "@/components/admin/AdminFeatures";
 
 export const Route = createFileRoute("/admin")({
   head: () => ({ meta: [{ title: "Admin | The Commons" }] }),
@@ -26,6 +27,7 @@ type AdminFocus = "general" | "mind" | "body" | "world";
 
 const TABS = [
   { id: "overview", label: "Overview", focus: "general" },
+  { id: "features", label: "Feature Management", focus: "general" },
   { id: "members", label: "Members", focus: "general" },
   { id: "daily", label: "Daily Content", focus: "mind" },
   { id: "code", label: "The Code", focus: "mind" },
@@ -45,7 +47,7 @@ const TABS = [
 type TabId = (typeof TABS)[number]["id"];
 
 const FOCUS_TABS: Record<AdminFocus, readonly TabId[]> = {
-  general: ["overview", "members"],
+  general: ["overview", "features", "members"],
   mind: ["daily", "code", "events", "rooms", "library", "plans", "journey", "chapters"],
   body: ["beatlift", "assessment", "clinic"],
   world: ["events", "rooms", "library", "relfi"],
@@ -65,10 +67,12 @@ const FOCUS_ICONS: Record<AdminFocus, typeof LayoutDashboard> = {
   world: Globe,
 };
 
-function AdminPage() {
+export function AdminPage({ initialTab }: { initialTab?: TabId } = {}) {
   const { isAuthenticated, isLoading, member } = useAuthStore();
-  const [tab, setTab] = useState<TabId>("overview");
-  const [focus, setFocus] = useState<AdminFocus>("general");
+  const [tab, setTab] = useState<TabId>(initialTab ?? "overview");
+  const [focus, setFocus] = useState<AdminFocus>(
+    () => TABS.find((item) => item.id === initialTab)?.focus ?? "general",
+  );
 
   const tabs = FOCUS_TABS[focus];
   const activeTab = tabs.includes(tab) ? tab : tabs[0];
@@ -107,6 +111,9 @@ function AdminPage() {
     switch (id) {
       case "overview": {
         return <AdminOverview />;
+      }
+      case "features": {
+        return <AdminFeatures />;
       }
       case "members": {
         return <AdminMembers />;

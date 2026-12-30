@@ -17,6 +17,10 @@ import { relfiRouter } from './routes/relfi.js';
 import { plansRouter } from './routes/plans.js';
 import { libraryRouter } from './routes/library.js';
 import { healthRouter } from './routes/health.js';
+import { feedsRouter } from './routes/feeds.js';
+import { featuresRouter } from './routes/features.js';
+import { requireFeature } from './middleware/requireFeature.js';
+import type { FeatureKey } from '../../shared/features.js';
 
 const app = new Hono<{ Bindings: Env }>();
 
@@ -39,6 +43,43 @@ app.onError((err, c) => {
   return c.json({ error: err instanceof Error ? err.message : String(err), stack: err instanceof Error ? err.stack : undefined }, 500);
 });
 
+// Feature access gates (backend-enforced). Admins/founders always bypass
+// these inside requireFeature. Event APIs stay reachable through Feeds so
+// admin-created event posts can show event details and RSVP.
+function gateFeature(
+  path: string,
+  key: FeatureKey,
+  options?: { allowIfFeature?: FeatureKey },
+  includeChildren = true,
+) {
+  const middleware = requireFeature(key, options) as any;
+  app.use(path, middleware);
+  if (includeChildren && !path.includes(':') && !path.includes('*')) {
+    app.use(`${path}/*`, middleware);
+  }
+}
+
+gateFeature('/v1/journey', 'journey');
+gateFeature('/v1/code', 'code');
+gateFeature('/v1/daily-content', 'daily');
+gateFeature('/v1/feeds', 'feeds');
+gateFeature('/v1/plans', 'plans');
+gateFeature('/v1/library', 'library');
+gateFeature('/v1/rooms', 'rooms');
+gateFeature('/v1/posts', 'rooms');
+gateFeature('/v1/challenges', 'challenges');
+gateFeature('/v1/me/challenges', 'challenges');
+gateFeature('/v1/health', 'alpha_body');
+gateFeature('/v1/relfi', 'rel_fi');
+gateFeature('/v1/auth/relfi-handoff', 'rel_fi');
+gateFeature('/v1/events', 'events', { allowIfFeature: 'feeds' });
+app.use('/v1/chapters/:chapterId/rooms', requireFeature('rooms') as any);
+app.use(
+  '/v1/chapters/:chapterId/events',
+  requireFeature('events', { allowIfFeature: 'feeds' }) as any,
+);
+app.use('/v1/chapters/:chapterId/leaderboard', requireFeature('challenges') as any);
+
 // Mount top-level resource routes
 app.route('/v1/auth', authRouter);
 app.route('/v1/me', membersRouter);
@@ -58,6 +99,8 @@ app.route('/v1/relfi', relfiRouter);
 app.route('/v1/plans', plansRouter);
 app.route('/v1/library', libraryRouter);
 app.route('/v1/health', healthRouter);
+app.route('/v1/feeds', feedsRouter);
+app.route('/v1/features', featuresRouter);
 
 // Mount chapter-scoped routes
 app.route('/v1/chapters', chapterRoomsRouter);

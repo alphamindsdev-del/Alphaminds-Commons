@@ -1,36 +1,46 @@
 import { Link, useRouterState } from "@tanstack/react-router";
-import { Home, LayoutGrid, GraduationCap, User, Newspaper, BookOpen } from "lucide-react";
+import { Compass } from "lucide-react";
 import { cn } from "@/lib/utils";
+import { useFeatures } from "@/hooks/useFeatures";
+import { FEATURE_ICONS } from "./Sidebar";
+import type { FeatureKey } from "../../../workers/shared/features";
 
-const tabs = [
-  { to: "/", label: "Home", icon: Home },
-  { to: "/journey", label: "Your Journey", icon: GraduationCap },
-  { to: "/code", label: "The Code", icon: BookOpen },
-  { to: "/alpha-minds-daily", label: "Daily", icon: Newspaper },
-  { to: "/profile", label: "Profile", icon: User },
-] as const;
+const SHORT_LABELS: Partial<Record<FeatureKey, string>> = {
+  journey: "Journey",
+  code: "Code",
+  daily: "Daily",
+  feeds: "Feeds",
+};
 
 export function BottomNav() {
   const pathname = useRouterState({ select: (s) => s.location.pathname });
+  const { data, isAdmin } = useFeatures();
+
+  const tabs = [...data.features]
+    .sort((a, b) => a.order - b.order)
+    .filter(
+      (feature) =>
+        feature.primary &&
+        (isAdmin || (feature.member_nav && feature.access && feature.nav_visible)),
+    );
+  if (tabs.length === 0) return null;
+
   return (
     <nav className="md:hidden fixed bottom-0 inset-x-0 z-40 bg-background border-t border-divider">
-      <div className="grid grid-cols-5 px-1 pt-2 pb-[max(0.5rem,env(safe-area-inset-bottom))]">
-        {tabs.map((t) => {
+      <div
+        className="grid px-1 pt-2 pb-[max(0.5rem,env(safe-area-inset-bottom))]"
+        style={{ gridTemplateColumns: `repeat(${tabs.length}, minmax(0, 1fr))` }}
+      >
+        {tabs.map((feature) => {
           const active =
-            t.to === "/"
-              ? pathname === "/" ||
-                pathname.startsWith("/alpha-body") ||
-                pathname.startsWith("/alpha-world") ||
-                pathname.startsWith("/wellness-clinic") ||
-                pathname.startsWith("/beatlift") ||
-                pathname.startsWith("/health-")
-              : pathname.startsWith(t.to);
-          const Icon = t.icon;
+            pathname === feature.route || pathname.startsWith(`${feature.route}/`);
+          const Icon = FEATURE_ICONS[feature.key] ?? Compass;
+          const label = SHORT_LABELS[feature.key] ?? feature.name;
           return (
             <Link
-              key={t.to}
-              to={t.to}
-              className="relative flex flex-col items-center justify-center gap-0.5 py-1.5 min-h-[52px]"
+              key={feature.key}
+              to={feature.route}
+              className="relative flex flex-col items-center justify-center gap-0.5 py-1.5 min-h-[52px] min-w-0"
             >
               {active && <span className="absolute -top-px h-1 w-8 rounded-full bg-accent" />}
               <Icon
@@ -41,11 +51,11 @@ export function BottomNav() {
               />
               <span
                 className={cn(
-                  "text-[9px] font-semibold",
+                  "text-[9px] font-semibold truncate max-w-full px-1",
                   active ? "text-[#1F7A4D] dark:text-accent" : "text-lock-gray",
                 )}
               >
-                {t.label}
+                {label}
               </span>
             </Link>
           );

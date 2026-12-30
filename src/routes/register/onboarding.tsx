@@ -151,7 +151,7 @@ function OnboardingPage() {
                       } catch (e) {
                         console.error(e);
                       }
-                      navigate({ to: "/focus" });
+                      navigate({ to: "/feeds" });
                     }}
                     className="btn-primary"
                   >

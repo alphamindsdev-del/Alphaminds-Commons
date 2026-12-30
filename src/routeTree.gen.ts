@@ -24,6 +24,7 @@ import { Route as HealthProfileRouteImport } from './routes/health-profile'
 import { Route as HealthAssessmentRouteImport } from './routes/health-assessment'
 import { Route as ForgotPasswordRouteImport } from './routes/forgot-password'
 import { Route as FocusRouteImport } from './routes/focus'
+import { Route as FeedsRouteImport } from './routes/feeds'
 import { Route as CodeRouteImport } from './routes/code'
 import { Route as BeatliftRouteImport } from './routes/beatlift'
 import { Route as AlphaWorldRouteImport } from './routes/alpha-world'
@@ -47,6 +48,7 @@ import { Route as PlansPlanIdRouteImport } from './routes/plans.$planId'
 import { Route as LibraryArticleIdRouteImport } from './routes/library/$articleId'
 import { Route as EventsEventIdRouteImport } from './routes/events/$eventId'
 import { Route as ChallengesChallengeIdRouteImport } from './routes/challenges/$challengeId'
+import { Route as AdminFeaturesRouteImport } from './routes/admin_.features'
 import { Route as RelFiBroadcastCodeRouteImport } from './routes/rel-fi/broadcast.$code'
 import { Route as RoomsRoomIdPostsPostIdRouteImport } from './routes/rooms/$roomId.posts.$postId'
 
@@ -123,6 +125,11 @@ const ForgotPasswordRoute = ForgotPasswordRouteImport.update({
 const FocusRoute = FocusRouteImport.update({
   id: '/focus',
   path: '/focus',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const FeedsRoute = FeedsRouteImport.update({
+  id: '/feeds',
+  path: '/feeds',
   getParentRoute: () => rootRouteImport,
 } as any)
 const CodeRoute = CodeRouteImport.update({
@@ -240,6 +247,11 @@ const ChallengesChallengeIdRoute = ChallengesChallengeIdRouteImport.update({
   path: '/challenges/$challengeId',
   getParentRoute: () => rootRouteImport,
 } as any)
+const AdminFeaturesRoute = AdminFeaturesRouteImport.update({
+  id: '/admin_/features',
+  path: '/admin/features',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const RelFiBroadcastCodeRoute = RelFiBroadcastCodeRouteImport.update({
   id: '/broadcast/$code',
   path: '/broadcast/$code',
@@ -260,6 +272,7 @@ export interface FileRoutesByFullPath {
   '/alpha-world': typeof AlphaWorldRoute
   '/beatlift': typeof BeatliftRoute
   '/code': typeof CodeRoute
+  '/feeds': typeof FeedsRoute
   '/focus': typeof FocusRoute
   '/forgot-password': typeof ForgotPasswordRoute
   '/health-assessment': typeof HealthAssessmentRoute
@@ -275,6 +288,7 @@ export interface FileRoutesByFullPath {
   '/settings': typeof SettingsRoute
   '/subscription': typeof SubscriptionRoute
   '/wellness-clinic': typeof WellnessClinicRoute
+  '/admin/features': typeof AdminFeaturesRoute
   '/challenges/$challengeId': typeof ChallengesChallengeIdRoute
   '/events/$eventId': typeof EventsEventIdRoute
   '/library/$articleId': typeof LibraryArticleIdRoute
@@ -301,6 +315,7 @@ export interface FileRoutesByTo {
   '/alpha-world': typeof AlphaWorldRoute
   '/beatlift': typeof BeatliftRoute
   '/code': typeof CodeRoute
+  '/feeds': typeof FeedsRoute
   '/focus': typeof FocusRoute
   '/forgot-password': typeof ForgotPasswordRoute
   '/health-assessment': typeof HealthAssessmentRoute
@@ -316,6 +331,7 @@ export interface FileRoutesByTo {
   '/settings': typeof SettingsRoute
   '/subscription': typeof SubscriptionRoute
   '/wellness-clinic': typeof WellnessClinicRoute
+  '/admin/features': typeof AdminFeaturesRoute
   '/challenges/$challengeId': typeof ChallengesChallengeIdRoute
   '/events/$eventId': typeof EventsEventIdRoute
   '/library/$articleId': typeof LibraryArticleIdRoute
@@ -344,6 +360,7 @@ export interface FileRoutesById {
   '/alpha-world': typeof AlphaWorldRoute
   '/beatlift': typeof BeatliftRoute
   '/code': typeof CodeRoute
+  '/feeds': typeof FeedsRoute
   '/focus': typeof FocusRoute
   '/forgot-password': typeof ForgotPasswordRoute
   '/health-assessment': typeof HealthAssessmentRoute
@@ -359,6 +376,7 @@ export interface FileRoutesById {
   '/settings': typeof SettingsRoute
   '/subscription': typeof SubscriptionRoute
   '/wellness-clinic': typeof WellnessClinicRoute
+  '/admin_/features': typeof AdminFeaturesRoute
   '/challenges/$challengeId': typeof ChallengesChallengeIdRoute
   '/events/$eventId': typeof EventsEventIdRoute
   '/library/$articleId': typeof LibraryArticleIdRoute
@@ -388,6 +406,7 @@ export interface FileRouteTypes {
     | '/alpha-world'
     | '/beatlift'
     | '/code'
+    | '/feeds'
     | '/focus'
     | '/forgot-password'
     | '/health-assessment'
@@ -403,6 +422,7 @@ export interface FileRouteTypes {
     | '/settings'
     | '/subscription'
     | '/wellness-clinic'
+    | '/admin/features'
     | '/challenges/$challengeId'
     | '/events/$eventId'
     | '/library/$articleId'
@@ -429,6 +449,7 @@ export interface FileRouteTypes {
     | '/alpha-world'
     | '/beatlift'
     | '/code'
+    | '/feeds'
     | '/focus'
     | '/forgot-password'
     | '/health-assessment'
@@ -444,6 +465,7 @@ export interface FileRouteTypes {
     | '/settings'
     | '/subscription'
     | '/wellness-clinic'
+    | '/admin/features'
     | '/challenges/$challengeId'
     | '/events/$eventId'
     | '/library/$articleId'
@@ -471,6 +493,7 @@ export interface FileRouteTypes {
     | '/alpha-world'
     | '/beatlift'
     | '/code'
+    | '/feeds'
     | '/focus'
     | '/forgot-password'
     | '/health-assessment'
@@ -486,6 +509,7 @@ export interface FileRouteTypes {
     | '/settings'
     | '/subscription'
     | '/wellness-clinic'
+    | '/admin_/features'
     | '/challenges/$challengeId'
     | '/events/$eventId'
     | '/library/$articleId'
@@ -514,6 +538,7 @@ export interface RootRouteChildren {
   AlphaWorldRoute: typeof AlphaWorldRoute
   BeatliftRoute: typeof BeatliftRoute
   CodeRoute: typeof CodeRoute
+  FeedsRoute: typeof FeedsRoute
   FocusRoute: typeof FocusRoute
   ForgotPasswordRoute: typeof ForgotPasswordRoute
   HealthAssessmentRoute: typeof HealthAssessmentRoute
@@ -529,6 +554,7 @@ export interface RootRouteChildren {
   SettingsRoute: typeof SettingsRoute
   SubscriptionRoute: typeof SubscriptionRoute
   WellnessClinicRoute: typeof WellnessClinicRoute
+  AdminFeaturesRoute: typeof AdminFeaturesRoute
   ChallengesChallengeIdRoute: typeof ChallengesChallengeIdRoute
   EventsEventIdRoute: typeof EventsEventIdRoute
   ProfileUsernameRoute: typeof ProfileUsernameRoute
@@ -646,6 +672,13 @@ declare module '@tanstack/react-router' {
       path: '/focus'
       fullPath: '/focus'
       preLoaderRoute: typeof FocusRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/feeds': {
+      id: '/feeds'
+      path: '/feeds'
+      fullPath: '/feeds'
+      preLoaderRoute: typeof FeedsRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/code': {
@@ -809,6 +842,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ChallengesChallengeIdRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/admin_/features': {
+      id: '/admin_/features'
+      path: '/admin/features'
+      fullPath: '/admin/features'
+      preLoaderRoute: typeof AdminFeaturesRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/rel-fi/broadcast/$code': {
       id: '/rel-fi/broadcast/$code'
       path: '/broadcast/$code'
@@ -885,6 +925,7 @@ const rootRouteChildren: RootRouteChildren = {
   AlphaWorldRoute: AlphaWorldRoute,
   BeatliftRoute: BeatliftRoute,
   CodeRoute: CodeRoute,
+  FeedsRoute: FeedsRoute,
   FocusRoute: FocusRoute,
   ForgotPasswordRoute: ForgotPasswordRoute,
   HealthAssessmentRoute: HealthAssessmentRoute,
@@ -900,6 +941,7 @@ const rootRouteChildren: RootRouteChildren = {
   SettingsRoute: SettingsRoute,
   SubscriptionRoute: SubscriptionRoute,
   WellnessClinicRoute: WellnessClinicRoute,
+  AdminFeaturesRoute: AdminFeaturesRoute,
   ChallengesChallengeIdRoute: ChallengesChallengeIdRoute,
   EventsEventIdRoute: EventsEventIdRoute,
   ProfileUsernameRoute: ProfileUsernameRoute,
@@ -914,13 +956,3 @@ const rootRouteChildren: RootRouteChildren = {
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)
   ._addFileTypes<FileRouteTypes>()
-
-import type { getRouter } from './router.tsx'
-import type { startInstance } from './start.ts'
-declare module '@tanstack/react-start' {
-  interface Register {
-    ssr: true
-    router: Awaited<ReturnType<typeof getRouter>>
-    config: Awaited<ReturnType<typeof startInstance.getOptions>>
-  }
-}
