@@ -9,9 +9,18 @@ const outDir = join(dir, "..", ".output", "server");
 const idxPath = join(outDir, "index.mjs");
 let idx = readFileSync(idxPath, "utf-8");
 
-const importLine = 'import { default as __ssr, scheduled as __scheduled } from "./_ssr/ssr.mjs";';
-if (!idx.includes(importLine)) {
-  idx = idx.replace("globalThis.__nitro_main__ = import.meta.url;", `globalThis.__nitro_main__ = import.meta.url;\n${importLine}`);
+// Nitro/Rolldown may expose the SSR entry either as direct `default`/`scheduled`
+// exports or via a namespace export (currently `a`) produced by __exportAll.
+const oldImportLine = 'import { default as __ssr, scheduled as __scheduled } from "./_ssr/ssr.mjs";';
+const importBlock = `import * as __ssr_module from "./_ssr/ssr.mjs";
+const __ssr = __ssr_module.default ?? __ssr_module.a?.default ?? __ssr_module;
+const __scheduled = __ssr_module.scheduled ?? __ssr_module.a?.scheduled;`;
+if (!idx.includes(importBlock)) {
+  if (idx.includes(oldImportLine)) {
+    idx = idx.replace(oldImportLine, importBlock);
+  } else {
+    idx = idx.replace("globalThis.__nitro_main__ = import.meta.url;", `globalThis.__nitro_main__ = import.meta.url;\n${importBlock}`);
+  }
 }
 
 const oldHandler = `var cloudflare_module_default = createHandler({ fetch(cfRequest, env, context, url) {
