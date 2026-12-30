@@ -9,7 +9,6 @@
 -- independently of the personal journey.
 
 PRAGMA defer_foreign_keys = true;
-PRAGMA foreign_keys = OFF;
 
 -- 1. Preserve existing administrative positions in their own column.
 ALTER TABLE members ADD COLUMN community_role TEXT NULL;
@@ -32,6 +31,28 @@ UPDATE members SET membership_level = 'CATALYST'
 
 -- 3. Rebuild journey_activities with the five-stage CHECK constraint,
 --    remapping any activities that were authored against the old codes.
+--
+--    Tables that reference journey_activities must be detached before the old
+--    table is dropped. D1 runs migrations with foreign keys enforced and does
+--    not allow disabling them inside a transaction, so temporarily back up the
+--    dependent tables, recreate them against the rebuilt activities table, and
+--    restore their rows unchanged.
+CREATE TABLE member_journey_progress_backup AS
+SELECT
+  id, member_id, activity_id, status, completed_at, created_at, updated_at,
+  started_at, last_started_at, completion_type, verification_status,
+  evidence_json, attempts
+FROM member_journey_progress;
+
+CREATE TABLE member_journey_attempts_backup AS
+SELECT
+  id, member_id, activity_id, status, completion_type, verification_status,
+  evidence_json, started_at, completed_at, created_at
+FROM member_journey_attempts;
+
+DROP TABLE member_journey_progress;
+DROP TABLE member_journey_attempts;
+
 CREATE TABLE journey_activities_v2 (
   id            TEXT PRIMARY KEY DEFAULT (lower(hex(randomblob(16)))),
   level         TEXT NOT NULL CHECK (level IN ('SEEKER', 'EXAMINER', 'ARCHITECT', 'BUILDER', 'CATALYST')),
@@ -71,4 +92,59 @@ ALTER TABLE journey_activities_v2 RENAME TO journey_activities;
 
 CREATE INDEX IF NOT EXISTS idx_activities_level ON journey_activities(level, position);
 
-PRAGMA foreign_keys = ON;
+CREATE TABLE member_journey_progress (
+  id            TEXT PRIMARY KEY DEFAULT (lower(hex(randomblob(16)))),
+  member_id     TEXT NOT NULL REFERENCES members(id),
+  activity_id   TEXT NOT NULL REFERENCES journey_activities(id),
+  status        TEXT NOT NULL DEFAULT 'started' CHECK (status IN ('started', 'completed')),
+  completed_at  TIMESTAMP NULL,
+  created_at    TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  updated_at    TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  started_at    TIMESTAMP NULL,
+  last_started_at TIMESTAMP NULL,
+  completion_type TEXT NULL,
+  verification_status TEXT NOT NULL DEFAULT 'self_reported',
+  evidence_json TEXT NULL,
+  attempts      INTEGER NOT NULL DEFAULT 0,
+  UNIQUE(member_id, activity_id)
+);
+
+CREATE INDEX IF NOT EXISTS idx_progress_member ON member_journey_progress(member_id);
+
+INSERT INTO member_journey_progress
+  (id, member_id, activity_id, status, completed_at, created_at, updated_at,
+   started_at, last_started_at, completion_type, verification_status,
+   evidence_json, attempts)
+SELECT
+  id, member_id, activity_id, status, completed_at, created_at, updated_at,
+  started_at, last_started_at, completion_type, verification_status,
+  evidence_json, attempts
+FROM member_journey_progress_backup;
+
+DROP TABLE member_journey_progress_backup;
+
+CREATE TABLE member_journey_attempts (
+  id                  TEXT PRIMARY KEY DEFAULT (lower(hex(randomblob(16)))),
+  member_id           TEXT NOT NULL REFERENCES members(id),
+  activity_id         TEXT NOT NULL REFERENCES journey_activities(id),
+  status              TEXT NOT NULL DEFAULT 'started' CHECK (status IN ('started', 'completed')),
+  completion_type     TEXT NULL,
+  verification_status TEXT NOT NULL DEFAULT 'self_reported',
+  evidence_json       TEXT NULL,
+  started_at          TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  completed_at        TIMESTAMP NULL,
+  created_at          TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP
+);
+
+CREATE INDEX IF NOT EXISTS idx_journey_attempts_member ON member_journey_attempts(member_id, activity_id);
+CREATE INDEX IF NOT EXISTS idx_journey_attempts_activity ON member_journey_attempts(activity_id, status);
+
+INSERT INTO member_journey_attempts
+  (id, member_id, activity_id, status, completion_type, verification_status,
+   evidence_json, started_at, completed_at, created_at)
+SELECT
+  id, member_id, activity_id, status, completion_type, verification_status,
+  evidence_json, started_at, completed_at, created_at
+FROM member_journey_attempts_backup;
+
+DROP TABLE member_journey_attempts_backup;
